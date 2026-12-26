@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Sejahtera | AMBS — Pondok Pesantren Al Amaanah</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Amiri:wght@700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; }
+    .font-arabic { font-family: 'Amiri', serif; }
+    @media print {
+      @page { size: A4 portrait; margin: 12mm; }
+      body {
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body * { visibility: hidden; }
+      #slip-print-area, #slip-print-area * { visibility: visible; }
+      #slip-print-area {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        max-width: 100% !important;
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 12px !important;
+      }
+    }
+    .tab-active { background-color: #047857; color: #ffffff; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- ==================== KONFIGURASI BACKEND SPREADSHEET ==================== -->
+  <script>
+    const CONFIG = {
+      // Tempel URL Web App Google Apps Script Anda di sini (akhiran /exec).
+      // Jika kosong, aplikasi berjalan otomatis dalam mode Demo (localStorage).
+      SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbzTDpmt5rcNvmvp-OtM8p5r6HgC43A80vZbEVWkzAEoqvQ6EO1VsNKIYeltLDkG9g725A/exec'
+    };
+  </script>
+
+  <!-- ==================== HALAMAN LOGIN ==================== -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden">
+      <div class="bg-emerald-800 text-white p-6 text-center">
+        <div class="font-arabic text-3xl mb-1 text-amber-300">الأمانة</div>
+        <h1 class="text-xl font-bold tracking-wide">E-Sejahtera | AMBS</h1>
+        <p class="text-emerald-100 text-xs mt-1">Kesejahteraan Pondok Pesantren Al Amaanah</p>
+      </div>
+      <form id="login-form" class="p-6 space-y-4">
+        <div id="login-error" class="hidden bg-red-50 border border-red-200 text-red-700 text-sm px-3 py-2 rounded-lg"></div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Username</label>
+          <input type="text" id="login-username" required placeholder="Masukkan username"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Password</label>
+          <input type="password" id="login-password" required placeholder="Masukkan password"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600 outline-none text-sm" />
+        </div>
+        <button type="submit"
+          class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-2.5 rounded-xl transition shadow-md">
+          Masuk ke Aplikasi
+        </button>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-600 space-y-1">
+          <div class="font-semibold text-slate-700">Akun Demo:</div>
+          <div>• <b>Administrator:</b> <code class="bg-slate-200 px-1 rounded">admin</code> / <code class="bg-slate-200 px-1 rounded">admin123</code></div>
+          <div>• <b>Petugas (Contoh):</b> <code class="bg-slate-200 px-1 rounded">miftakur</code> / <code class="bg-slate-200 px-1 rounded">123456</code></div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== APLIKASI UTAMA ==================== -->
+  <div id="app-screen" class="hidden min-h-screen flex flex-col">
+    <!-- Navbar -->
+    <header class="bg-emerald-800 text-white shadow-md sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center font-arabic text-xl text-amber-300">
+            أم
+          </div>
+          <div>
+            <h1 class="font-bold text-base leading-tight">E-Sejahtera | AMBS</h1>
+            <p class="text-[11px] text-emerald-200">Pondok Pesantren Al Amaanah</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="sync-badge" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] bg-emerald-900/60 px-2.5 py-1 rounded-full border border-emerald-600">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span> Mode Lokal
+          </span>
+          <div class="text-right hidden sm:block">
+            <div id="user-display-name" class="text-xs font-semibold">Admin</div>
+            <div id="user-display-role" class="text-[10px] text-emerald-200 uppercase">Administrator</div>
+          </div>
+          <button type="button" onclick="logout()" class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+            Keluar
+          </button>
+        </div>
+      </div>
+
+      <!-- Menu Navigasi -->
+      <nav class="bg-emerald-900/60 border-t border-emerald-700/60">
+        <div class="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto no-scrollbar py-2">
+          <button data-nav="dashboard" onclick="showPage('dashboard')" class="nav-btn tab-active px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition">
+            📊 Dashboard
+          </button>
+          <button data-nav="petugas" onclick="showPage('petugas')" class="nav-btn admin-only px-3.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-100 hover:bg-emerald-700/60 whitespace-nowrap transition">
+            👥 Kelola Petugas
+          </button>
+          <button data-nav="kesejahteraan" onclick="showPage('kesejahteraan')" class="nav-btn admin-only px-3.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-100 hover:bg-emerald-700/60 whitespace-nowrap transition">
+            🧮 Kelola Kesejahteraan
+          </button>
+          <button data-nav="laporan" onclick="showPage('laporan')" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-100 hover:bg-emerald-700/60 whitespace-nowrap transition">
+            🧾 Laporan (Slip Ukhro)
+          </button>
+          <button data-nav="profil" onclick="showPage('profil')" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-100 hover:bg-emerald-700/60 whitespace-nowrap transition">
+            ⚙️ Profil & Akun
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+
+      <!-- 1. DASHBOARD -->
+      <section id="page-dashboard" class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xl font-bold text-slate-800">Dashboard Ringkasan</h2>
+            <p class="text-sm text-slate-500">Periode aktif: <span id="dash-periode" class="font-semibold text-emerald-700">Desember 2026</span></p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="text-xs font-semibold text-slate-600">Periode:</label>
+            <input type="text" id="global-periode" value="Desember 2026" onchange="updatePeriode(this.value)"
+              class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+            <div class="text-xs font-semibold text-slate-500 uppercase">Total Petugas</div>
+            <div id="stat-total-petugas" class="text-3xl font-extrabold text-slate-800 mt-2">59</div>
+            <div id="stat-breakdown-status" class="text-xs text-slate-500 mt-1">Struktural / Fungsional / Harian</div>
+          </div>
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+            <div class="text-xs font-semibold text-slate-500 uppercase">UMR Acuan</div>
+            <div id="stat-umr" class="text-2xl font-extrabold text-emerald-700 mt-2">Rp 2.797.178</div>
+            <div class="text-xs text-slate-500 mt-1">Dasar perhitungan persentase</div>
+          </div>
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+            <div class="text-xs font-semibold text-slate-500 uppercase">Total Anggaran Ukhro</div>
+            <div id="stat-total-anggaran" class="text-2xl font-extrabold text-amber-600 mt-2">Rp 0</div>
+            <div class="text-xs text-slate-500 mt-1">Seluruh 59 petugas periode ini</div>
+          </div>
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+            <div class="text-xs font-semibold text-slate-500 uppercase">Sistem Penerimaan</div>
+            <div id="stat-via" class="text-xl font-extrabold text-slate-800 mt-2">0 TF / 0 Cash</div>
+            <div class="text-xs text-slate-500 mt-1">Metode pencairan ukhro</div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+          <h3 class="font-bold text-slate-800 mb-3">Ringkasan Cepat Akses</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+            <button type="button" onclick="showPage('laporan')" class="p-4 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-left transition">
+              <div class="font-bold text-emerald-800">🧾 Buka Slip Ukhro</div>
+              <div class="text-xs text-emerald-700 mt-1">Lihat & cetak rincian kesejahteraan per petugas.</div>
+            </button>
+            <button type="button" onclick="showPage('kesejahteraan')" class="admin-only p-4 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-left transition">
+              <div class="font-bold text-amber-800">🧮 Atur Rumus & Amal Sholih</div>
+              <div class="text-xs text-amber-700 mt-1">CRUD persentase UMR, dapukan, harian & input amal sholih.</div>
+            </button>
+            <button type="button" onclick="showPage('petugas')" class="admin-only p-4 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-left transition">
+              <div class="font-bold text-sky-800">👥 Data Petugas</div>
+              <div class="text-xs text-sky-700 mt-1">Kelola biodata, status, dapukan, serta akun login.</div>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. KELOLA PETUGAS -->
+      <section id="page-petugas" class="hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-bold text-slate-800">Kelola Data Petugas</h2>
+            <p class="text-sm text-slate-500">Data induk 59 petugas Pondok Pesantren Al Amaanah beserta akun login.</p>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="search-petugas" oninput="renderPetugasTable()" placeholder="Cari nama / dapukan..."
+              class="px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-600 bg-white" />
+            <button type="button" onclick="openPetugasModal()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold px-4 py-2 rounded-xl shadow-sm transition">
+              + Tambah Petugas
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-100 text-slate-700 uppercase font-bold border-b border-slate-200">
+                <tr>
+                  <th class="px-3 py-3">No</th>
+                  <th class="px-3 py-3">Nama</th>
+                  <th class="px-3 py-3">VIA</th>
+                  <th class="px-3 py-3">JK</th>
+                  <th class="px-3 py-3">Masuk</th>
+                  <th class="px-3 py-3">Status</th>
+                  <th class="px-3 py-3">Dapukan</th>
+                  <th class="px-3 py-3">JD</th>
+                  <th class="px-3 py-3">Harian</th>
+                  <th class="px-3 py-3">Kurikulum</th>
+                  <th class="px-3 py-3">Kesiswaan</th>
+                  <th class="px-3 py-3 text-center">I/A</th>
+                  <th class="px-3 py-3">Akun</th>
+                  <th class="px-3 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="petugas-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. KELOLA KESEJAHTERAAN -->
+      <section id="page-kesejahteraan" class="hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-bold text-slate-800">Kelola Kesejahteraan</h2>
+            <p class="text-sm text-slate-500">CRUD rumus persentase UMR serta input amal sholih per petugas atau kolektif.</p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" id="subtab-btn-rumus" onclick="switchKesejahteraanTab('rumus')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-700 text-white">
+              ⚙️ Rumus & Parameter (CRUD)
+            </button>
+            <button type="button" id="subtab-btn-input" onclick="switchKesejahteraanTab('input')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700">
+              ✏️ Input Amal Sholih
+            </button>
+          </div>
+        </div>
+
+        <!-- Subtab Rumus -->
+        <div id="subtab-rumus" class="space-y-4">
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 class="font-bold text-slate-800">a. Penentuan UMR Acuan</h3>
+              <p class="text-xs text-slate-500">Seluruh persentase ukhro dihitung otomatis dari nilai UMR ini.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-semibold text-slate-600">Rp</span>
+              <input type="number" id="input-umr" class="w-40 px-3 py-2 rounded-xl border border-slate-300 font-bold text-emerald-700 text-right outline-none focus:ring-2 focus:ring-emerald-600" />
+              <button type="button" onclick="saveUMR()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-4 py-2 rounded-xl">Simpan UMR</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- Status -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-slate-800 text-sm">b. Ukhro Status (% dari UMR)</h3>
+                <button type="button" onclick="openRumusModal('status')" class="text-[11px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold px-2.5 py-1 rounded-lg">+ Tambah</button>
+              </div>
+              <div id="rumus-status-list" class="space-y-2 text-xs"></div>
+            </div>
+
+            <!-- Tunjangan Keluarga & Masa Bakti -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+              <h3 class="font-bold text-slate-800 text-sm">i–k. Tunjangan Keluarga & Masa Bakti</h3>
+              <p class="text-[11px] text-slate-500">Berlaku untuk status <b>Struktural</b>. Masa bakti dihitung otomatis jika &gt; 36 bulan.</p>
+              <div class="space-y-2 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <span>Tunjangan Istri (% UMR)</span>
+                  <div class="flex items-center gap-2">
+                    <input type="number" step="0.1" id="input-tunj-istri" class="w-20 px-2 py-1 border rounded-lg text-right" />
+                    <span id="prev-tunj-istri" class="w-24 text-right font-semibold text-emerald-700"></span>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span>Tunjangan Anak (% UMR)</span>
+                  <div class="flex items-center gap-2">
+                    <input type="number" step="0.1" id="input-tunj-anak" class="w-20 px-2 py-1 border rounded-lg text-right" />
+                    <span id="prev-tunj-anak" class="w-24 text-right font-semibold text-emerald-700"></span>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span>Masa Bakti / bln lebih dari 36 bln (% UMR)</span>
+                  <div class="flex items-center gap-2">
+                    <input type="number" step="0.05" id="input-tunj-masa" class="w-20 px-2 py-1 border rounded-lg text-right" />
+                    <span id="prev-tunj-masa" class="w-24 text-right font-semibold text-emerald-700"></span>
+                  </div>
+                </div>
+              </div>
+              <button type="button" onclick="saveKeluargaRumus()" class="mt-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">Simpan Tunjangan</button>
+            </div>
+          </div>
+
+          <!-- Dapukan -->
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-slate-800 text-sm">c. Ukhro Dapukan (% dari UMR)</h3>
+              <button type="button" onclick="openRumusModal('dapukan')" class="text-[11px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold px-2.5 py-1 rounded-lg">+ Tambah</button>
+            </div>
+            <div id="rumus-dapukan-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 text-xs"></div>
+          </div>
+
+          <!-- Ngajar -->
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-slate-800 text-sm">d. Ukhro Ngajar per Pertemuan (% dari UMR)</h3>
+              <button type="button" onclick="openRumusModal('ngajar')" class="text-[11px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold px-2.5 py-1 rounded-lg">+ Tambah</button>
+            </div>
+            <div id="rumus-ngajar-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 text-xs"></div>
+          </div>
+
+          <!-- Pendampingan -->
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-bold text-slate-800 text-sm">e. Pendampingan (Target JD &amp; % per Santri dari UMR)</h3>
+              <div class="flex gap-1.5">
+                <button type="button" onclick="openRumusModal('jdTarget')" class="text-[11px] bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-semibold px-2.5 py-1 rounded-lg">+ JD</button>
+                <button type="button" onclick="openRumusModal('pendampingan')" class="text-[11px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold px-2.5 py-1 rounded-lg">+ Rate</button>
+              </div>
+            </div>
+            <div class="text-xs font-semibold text-slate-500">Target Jumlah Santri (100%) per JD:</div>
+            <div id="rumus-jd-list" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-xs mb-3"></div>
+            <div class="text-xs font-semibold text-slate-500">Persentase per 1 Santri Dampingi (% UMR):</div>
+            <div id="rumus-pendampingan-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 text-xs"></div>
+          </div>
+
+          <!-- Harian, Kurikulum, Kesiswaan -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-slate-800 text-sm">f. Ukhro Harian (Rp / hari)</h3>
+                <button type="button" onclick="openRumusModal('harian')" class="text-[11px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold px-2.5 py-1 rounded-lg">+ Tambah</button>
+              </div>
+              <div id="rumus-harian-list" class="space-y-2 text-xs"></div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-slate-800 text-sm">g. Tim Kurikulum (% UMR / x)</h3>
+                <button type="button" onclick="openRumusModal('kurikulum')" class="text-[11px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold px-2.5 py-1 rounded-lg">+ Tambah</button>
+              </div>
+              <div id="rumus-kurikulum-list" class="space-y-2 text-xs"></div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-slate-800 text-sm">h. Tim Kesiswaan (% UMR / x)</h3>
+                <button type="button" onclick="openRumusModal('kesiswaan')" class="text-[11px] bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold px-2.5 py-1 rounded-lg">+ Tambah</button>
+              </div>
+              <div id="rumus-kesiswaan-list" class="space-y-2 text-xs"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtab Input Amal Sholih -->
+        <div id="subtab-input" class="hidden space-y-4">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="text-sm font-bold text-slate-800">Input Amal Sholih &amp; Penghitungan Kolektif</div>
+              <div class="flex gap-2">
+                <input type="text" id="search-input-as" oninput="renderInputTable()" placeholder="Cari petugas..."
+                  class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-emerald-600" />
+                <button type="button" onclick="syncToSpreadsheet()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">
+                  💾 Simpan &amp; Sinkron
+                </button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-slate-100 text-slate-700 uppercase font-bold border-b border-slate-200">
+                  <tr>
+                    <th class="px-2 py-2.5">No</th>
+                    <th class="px-2 py-2.5">Nama</th>
+                    <th class="px-2 py-2.5">Dapukan</th>
+                    <th class="px-2 py-2.5 text-center">Ngajar (x)</th>
+                    <th class="px-2 py-2.5 text-center">Dampingi (%)</th>
+                    <th class="px-2 py-2.5 text-center">Harian (x)</th>
+                    <th class="px-2 py-2.5 text-center">Kurikulum (x)</th>
+                    <th class="px-2 py-2.5 text-center">Kesiswaan (x)</th>
+                    <th class="px-2 py-2.5 text-right">Total Ukhro</th>
+                  </tr>
+                </thead>
+                <tbody id="input-as-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. LAPORAN KESEJAHTERAAN (SLIP UKHRO) -->
+      <section id="page-laporan" class="hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-bold text-slate-800">Laporan Kesejahteraan (Slip Ukhro)</h2>
+            <p class="text-sm text-slate-500">Pilih nama petugas untuk menampilkan rincian dan mencetak Slip Ukhro.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="slip-petugas-select" onchange="renderSlipUkhro()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium outline-none min-w-[220px]"></select>
+            <button type="button" onclick="printSlip()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold shadow-sm transition">
+              🖨️ Cetak Slip
+            </button>
+          </div>
+        </div>
+
+        <!-- Area Cetak Slip -->
+        <div id="slip-print-area" class="max-w-xl mx-auto bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+          <div class="bg-emerald-800 text-white px-6 py-5 text-center border-b-4 border-amber-400">
+            <div class="font-arabic text-3xl text-amber-300 leading-none mb-1">الأمانة</div>
+            <div class="text-xs tracking-widest uppercase text-emerald-100">Pondok Pesantren Al Amaanah</div>
+            <div class="text-xl font-extrabold mt-2 tracking-wide">SLIP UKHRO</div>
+            <div class="text-xs text-emerald-100 mt-0.5">Kesejahteraan — <span id="slip-periode" class="font-semibold text-white">Desember 2026</span></div>
+          </div>
+          <div class="p-6 space-y-4 text-sm">
+            <div class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 flex items-center justify-between">
+              <div>
+                <div id="slip-nama" class="font-bold text-slate-800 text-base">-</div>
+                <div id="slip-meta" class="text-xs text-slate-500">-</div>
+              </div>
+              <span id="slip-via-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">TF</span>
+            </div>
+
+            <div class="divide-y divide-slate-100 text-xs sm:text-sm">
+              <div class="flex justify-between py-2">
+                <span id="slip-dapukan-label" class="text-slate-700">Dapukan (-)</span>
+                <span id="slip-dapukan-nom" class="font-semibold tabular-nums">0</span>
+              </div>
+              <div class="flex justify-between py-2">
+                <span id="slip-status-label" class="text-slate-700">Status (-)</span>
+                <span id="slip-status-nom" class="font-semibold tabular-nums">0</span>
+              </div>
+
+              <div class="py-2">
+                <div class="font-bold text-emerald-800 text-xs uppercase mb-1">Amal Sholih</div>
+                <div class="pl-3 space-y-1">
+                  <div class="font-semibold text-slate-700">1. Kurikulum</div>
+                  <div class="flex justify-between pl-3 text-slate-600">
+                    <span id="slip-ngajar-label">0 x mengajar</span>
+                    <span id="slip-ngajar-nom" class="tabular-nums">0</span>
+                  </div>
+                  <div class="flex justify-between pl-3 text-slate-600">
+                    <span id="slip-kurikulum-label">0 (Tim Kurikulum)</span>
+                    <span id="slip-kurikulum-nom" class="tabular-nums">0</span>
+                  </div>
+                  <div class="font-semibold text-slate-700 pt-1">2. Kesiswaan</div>
+                  <div class="flex justify-between pl-3 text-slate-600">
+                    <span id="slip-damping-label">0% (0 x mendampingi)</span>
+                    <span id="slip-damping-nom" class="tabular-nums">0</span>
+                  </div>
+                  <div class="flex justify-between pl-3 text-slate-600">
+                    <span id="slip-kesiswaan-label">0 (Tim Kesiswaan)</span>
+                    <span id="slip-kesiswaan-nom" class="tabular-nums">0</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="py-2">
+                <div class="font-bold text-emerald-800 text-xs uppercase mb-1">Tunjangan</div>
+                <div class="pl-3 space-y-1">
+                  <div class="flex justify-between text-slate-600">
+                    <span id="slip-masa-label">1. Masa Bakti (0 bulan)</span>
+                    <span id="slip-masa-nom" class="tabular-nums">0</span>
+                  </div>
+                  <div class="flex justify-between text-slate-600">
+                    <span id="slip-keluarga-label">2. Keluarga (0 istri, 0 anak)</span>
+                    <span id="slip-keluarga-nom" class="tabular-nums">0</span>
+                  </div>
+                  <div class="flex justify-between text-slate-600">
+                    <span id="slip-harian-label">3. Harian (0)</span>
+                    <span id="slip-harian-nom" class="tabular-nums">0</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="border-t-2 border-slate-800 pt-3 flex items-center justify-between text-base font-extrabold">
+              <span>Total</span>
+              <span id="slip-total" class="text-emerald-800 tabular-nums">Rp 0</span>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2.5 flex items-center justify-between text-xs font-bold text-emerald-900">
+              <span id="slip-terima-label">Sistem Penerimaan (TF)</span>
+              <span id="slip-terima-nom" class="tabular-nums">Rp 0</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. PROFIL & AKUN -->
+      <section id="page-profil" class="hidden max-w-lg mx-auto">
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-4">
+          <h2 class="text-lg font-bold text-slate-800">Ubah Biodata Login</h2>
+          <p class="text-xs text-slate-500">Perbarui username dan password akun Anda sendiri.</p>
+          <form id="profil-form" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Username Baru</label>
+              <input type="text" id="profil-username" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Password Baru</label>
+              <input type="password" id="profil-password" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
+            </div>
+            <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-2.5 rounded-xl text-sm transition">
+              Simpan Perubahan Akun
+            </button>
+          </form>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== MODAL PETUGAS ==================== -->
+  <div id="petugas-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-4">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h3 id="petugas-modal-title" class="font-bold text-lg text-slate-800">Tambah Petugas</h3>
+        <button type="button" onclick="closePetugasModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <form id="petugas-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <input type="hidden" id="pm-id" />
+        <div class="sm:col-span-2">
+          <label class="font-semibold text-slate-600">Nama Lengkap</label>
+          <input type="text" id="pm-nama" required class="w-full mt-1 px-3 py-2 border rounded-lg" />
+        </div>
+        <div>
+          <label class="font-semibold text-slate-600">VIA Penerimaan</label>
+          <select id="pm-via" class="w-full mt-1 px-3 py-2 border rounded-lg"><option>TF</option><option>Cash</option></select>
+        </div>
+        <div>
+          <label class="font-semibold text-slate-600">Jenis Kelamin</label>
+          <select id="pm-jk" class="w-full mt-1 px-3 py-2 border rounded-lg"><option>L</option><option>P</option></select>
+        </div>
+        <div>
+          <label class="font-semibold text-slate-600">Tanggal Masuk (DD/MM/YYYY)</label>
+          <input type="text" id="pm-masuk" placeholder="01/07/2021" required class="w-full mt-1 px-3 py-2 border rounded-lg" />
+        </div>
+        <div>
+          <label class="font-semibold text-slate-600">Status</label>
+          <select id="pm-status" class="w-full mt-1 px-3 py-2 border rounded-lg"></select>
+        </div>
+        <div>
+          <label class="font-semibold text-slate-600">Dapukan</label>
+          <select id="pm-dapukan" class="w-full mt-1 px-3 py-2 border rounded-lg"></select>
+        </div>
+        <div>
+          <label class="font-semibold text-slate-600">JD (Jenis Damping)</label>
+          <select id="pm-jd" class="w-full mt-1 px-3 py-2 border rounded-lg"></select>
+        </div>
+        <div>
+          <label class="font-semibold text-slate-600">Harian</label>
+          <select id="pm-harian" class="w-full mt-1 px-3 py-2 border rounded-lg"></select>
+        </div>
+        <div>
+          <label class="font-semibold text-slate-600">Tim Kurikulum</label>
+          <select id="pm-kurikulum" class="w-full mt-1 px-3 py-2 border rounded-lg"></select>
+        </div>
+        <div>
+          <label class="font-semibold text-slate-600">Tim Kesiswaan</label>
+          <select id="pm-kesiswaan" class="w-full mt-1 px-3 py-2 border rounded-lg"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="font-semibold text-slate-600">Jml Istri</label>
+            <input type="number" id="pm-istri" min="0" value="0" class="w-full mt-1 px-3 py-2 border rounded-lg" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-600">Jml Anak</label>
+            <input type="number" id="pm-anak" min="0" value="0" class="w-full mt-1 px-3 py-2 border rounded-lg" />
+          </div>
+        </div>
+        <div>
+          <label class="font-semibold text-slate-600">Username Login</label>
+          <input type="text" id="pm-username" required class="w-full mt-1 px-3 py-2 border rounded-lg" />
+        </div>
+        <div>
+          <label class="font-semibold text-slate-600">Password Login</label>
+          <input type="text" id="pm-password" required class="w-full mt-1 px-3 py-2 border rounded-lg" />
+        </div>
+        <div class="sm:col-span-2 flex justify-end gap-2 pt-3 border-t">
+          <button type="button" onclick="closePetugasModal()" class="px-4 py-2 rounded-lg border text-slate-600">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-700 text-white font-semibold">Simpan Petugas</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL CRUD RUMUS ==================== -->
+  <div id="rumus-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h3 id="rumus-modal-title" class="font-bold text-lg text-slate-800">Tambah Item Rumus</h3>
+        <button type="button" onclick="closeRumusModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <form id="rumus-form" class="space-y-3 text-sm">
+        <input type="hidden" id="rm-cat" />
+        <input type="hidden" id="rm-old-key" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Kategori / Item</label>
+          <input type="text" id="rm-key" required class="w-full px-3 py-2 border rounded-xl outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+        <div>
+          <label id="rm-val-label" class="block text-xs font-semibold text-slate-600 mb-1">Nilai</label>
+          <input type="number" step="any" id="rm-val" required class="w-full px-3 py-2 border rounded-xl outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t">
+          <button type="button" onclick="closeRumusModal()" class="px-4 py-2 rounded-lg border text-xs font-semibold text-slate-600">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-700 text-white text-xs font-semibold">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl"></div>
+
+  <!-- ==================== JAVASCRIPT LOGIKA UTAMA ==================== -->
+  <script>
+    const INITIAL_RUMUS = {
+      umr: 2797178,
+      status: { 'Struktural': 10, 'Fungsional': 1, 'Harian': 0 },
+      dapukan: {
+        'Ketua': 60, 'Ketua Part': 50, 'Sekretaris Umum': 35, 'Sekretaris Part': 27.5,
+        'Sekretaris Magang': 20, 'Bendahara Umum': 35, 'Bendahara Part': 27.5, 'Bendahara Magang': 20,
+        'Kurikulum': 35, 'Sarpras': 35, 'Kesiswaan': 35, 'Kesiswian': 35,
+        'Pamong': 20, 'Guru Pondok': 15, 'Guru Daerah': 5, 'Guru Kelompok': 10,
+        'Magang': 5, 'MT': 1, 'Dapur': 0, 'Kebersihan': 0
+      },
+      ngajar: {
+        'Ketua': 1, 'Ketua Part': 1, 'Sekretaris Umum': 0.4, 'Sekretaris Part': 0.4,
+        'Sekretaris Magang': 0.4, 'Bendahara Umum': 0.4, 'Bendahara Part': 0.4, 'Bendahara Magang': 0.4,
+        'Kurikulum': 0.4, 'Sarpras': 0.4, 'Kesiswaan': 0.4, 'Kesiswian': 0.4,
+        'Pamong': 0.3, 'Guru Pondok': 0.4, 'Guru Daerah': 1, 'Guru Kelompok': 0.6,
+        'Magang': 0.3, 'MT': 0.15, 'Dapur': 0, 'Kebersihan': 0
+      },
+      jdTarget: { 'PL': 350, 'PP': 450, 'KL': 350, 'KP': 450, 'ML': 150, 'MP': 150 },
+      pendampingan: {
+        'Ketua': 0.01, 'Ketua Part': 0.01, 'Sekretaris Umum': 0.01, 'Sekretaris Part': 0.01,
+        'Sekretaris Magang': 0.01, 'Bendahara Umum': 0.01, 'Bendahara Part': 0.01, 'Bendahara Magang': 0.01,
+        'Kurikulum': 0.01, 'Sarpras': 0.01, 'Kesiswaan': 0.01, 'Kesiswian': 0.01,
+        'Pamong': 0.04, 'Guru Pondok': 0.01, 'Guru Daerah': 0.01, 'Guru Kelompok': 0.01,
+        'Magang': 0.03, 'MT': 0.015, 'Dapur': 0, 'Kebersihan': 0
+      },
+      harian: {
+        'Kebersihan 1': 90000, 'Kebersihan 2': 80000, 'Kebersihan Putri': 45000,
+        'Konsumsi': 55000, 'Nasi': 35000, 'Dapur': 5000
+      },
+      kurikulum: {
+        'Wali Kelas': 0.4, 'Asisten': 0.1, 'Pemantau': 0.1, 'Sekolah': 0.5, 'Campuran': 0.4
+      },
+      kesiswaan: { 'Tim': 0.1 },
+      tunjIstri: 5,
+      tunjAnak: 3,
+      tunjMasa: 0.2
+    };
+
+    const RAW_PETUGAS = [
+      [1,'Abdul Azis','TF','L','01/07/2021','Struktural','Ketua Part','PL','','Wali Kelas','',1,1],
+      [2,'Fathul Mubarok','TF','L','01/07/2021','Fungsional','Guru Daerah','PL','','Wali Kelas','',1,2],
+      [3,'Kastanto','TF','L','01/07/2021','Fungsional','Guru Daerah','PL','','','',1,3],
+      [4,'Adiyasa Satyanagara','TF','L','01/07/2021','Struktural','Kesiswaan','PL','','','Tim',1,0],
+      [5,'Dimas Pauzan Ripo Alamsah','TF','L','01/06/2022','Struktural','Guru Pondok','PL','','Wali Kelas','',1,0],
+      [6,'Ulin Nur Zaeni Cahyaningtyas','TF','P','01/06/2022','Fungsional','Guru Kelompok','PP','','Asisten','',0,0],
+      [7,'Agus Gunawan','TF','L','01/02/2023','Fungsional','Guru Kelompok','PL','','','',1,1],
+      [8,'Sulthan Nashrullah','TF','L','01/02/2023','Struktural','Sekretaris Part','PL','','Wali Kelas','',1,0],
+      [9,'Miftakur Royan','TF','L','01/11/2023','Struktural','Kurikulum','PL','','Wali Kelas','',0,0],
+      [10,'Muhammad Hatta','TF','L','01/04/2024','Struktural','Sarpras','PL','','','',1,1],
+      [11,'Rahardi','TF','L','24/08/2024','Struktural','Pamong','PL','','Pemantau','',0,0],
+      [12,'Ares Arifin','TF','L','06/01/2025','Struktural','Pamong','PL','','Pemantau','',0,0],
+      [13,'Fika Nissaul Kayyis','TF','P','13/04/2025','Struktural','Pamong','PP','','Pemantau','',0,0],
+      [14,'Kana Ixzora Harun','TF','P','13/04/2025','Struktural','Pamong','PP','','Pemantau','',0,0],
+      [15,'Oktama Ababil','TF','L','01/07/2025','Struktural','Pamong','PL','','Campuran','',0,0],
+      [16,'Lusi Hidayati','TF','P','01/09/2025','Struktural','Kesiswian','PP','','','',0,0],
+      [17,'Azka Linailir Rohmah','TF','P','06/10/2025','Struktural','Pamong','PP','','Pemantau','',0,0],
+      [18,'Nur Rohmatun Laili','TF','P','06/10/2025','Struktural','Pamong','PP','','Pemantau','',0,0],
+      [19,'Adindha Putri Ervina','TF','P','01/02/2026','Fungsional','Guru Pondok','PP','','','',0,0],
+      [20,'Alvina Ainis Silva','TF','P','02/03/2026','Struktural','Pamong','PP','','Pemantau','',0,0],
+      [21,'Febri Sofyan Inzaghi','TF','L','02/03/2026','Struktural','Pamong','PL','','Pemantau','',0,0],
+      [22,'Puput Bunga Delima','TF','P','02/03/2026','Struktural','Pamong','PP','','Pemantau','',0,0],
+      [23,'Fattah Sabillah','TF','L','03/05/2026','Struktural','Bendahara Part','PL','Dapur','Sekolah','',0,0],
+      [24,'Alya Salsabila','TF','P','13/07/2026','Struktural','Pamong','PP','','Pemantau','',0,0],
+      [25,'Ghina Alfiani Azizah','TF','P','01/09/2026','Struktural','Pamong','PP','','Pemantau','',0,0],
+      [26,'Yuan Aylisa Azzarin','TF','P','01/09/2026','Struktural','Pamong','PP','','Pemantau','',0,0],
+      [27,'Aris Hartanto','Cash','L','01/07/2021','Fungsional','Guru Daerah','PL','','','',1,2],
+      [28,'Chafidz Amirudin','Cash','L','01/07/2025','Fungsional','Guru Daerah','PL','','','',1,2],
+      [29,'Jihan Marga','Cash','L','01/09/2026','Fungsional','Guru Kelompok','PL','','','',0,0],
+      [30,'Husnul Hidayah','TF','P','01/07/2021','Harian','Dapur','PP','Konsumsi','','',0,0],
+      [31,'Munawaroh','TF','P','01/07/2021','Harian','Dapur','PP','Konsumsi','','',0,0],
+      [32,'Puniyati','TF','P','01/07/2021','Harian','Dapur','PP','Konsumsi','','',0,0],
+      [33,'Rujiyatun','TF','P','01/07/2021','Harian','Dapur','PP','Konsumsi','','',0,0],
+      [34,'Surani','TF','P','01/07/2021','Harian','Dapur','PP','Konsumsi','','',0,0],
+      [35,'Masak Nasi','Cash','L','01/07/2026','Harian','Dapur','PL','Nasi','','',0,0],
+      [36,'Supardi (Karangsono)','TF','L','01/12/2025','Harian','Kebersihan','PL','Kebersihan 1','','',0,0],
+      [37,'Heri Kuswanto (Ngamban)','TF','L','01/12/2025','Harian','Kebersihan','PL','Kebersihan 2','','',0,0],
+      [38,'Fatimah','TF','P','20/07/2026','Harian','Kebersihan','PP','Kebersihan Putri','','',0,0],
+      [39,'Amirul Chunan Arifin','TF','L','01/08/2026','Fungsional','Magang','KL','','','Tim',0,0],
+      [40,'Fathan Firmansyah','Cash','L','01/08/2026','Fungsional','MT','KL','','','Tim',0,0],
+      [41,'Muhammad Anas Shodiq','Cash','L','01/08/2026','Fungsional','MT','KL','','','Tim',0,0],
+      [42,'Pria Bahtiar Alana','Cash','L','01/08/2026','Fungsional','MT','KL','','','Tim',0,0],
+      [43,'Raihan Putra Maulana','Cash','L','01/04/2026','Fungsional','MT','KL','','','Tim',0,0],
+      [44,'Vinsa Satria Pratama','Cash','L','01/08/2026','Fungsional','MT','KL','','','Tim',0,0],
+      [45,'David Arba Maulana','Cash','L','01/03/2026','Fungsional','MT','ML','','','',0,0],
+      [46,'Kevin Arya Hidayat','Cash','L','01/03/2026','Fungsional','MT','ML','','','',0,0],
+      [47,'Rijal Fauzi','Cash','L','01/04/2026','Fungsional','MT','ML','','','',0,0],
+      [48,'Yazid Auliyaa Abdulloh','Cash','L','01/08/2026','Fungsional','MT','ML','','','',0,0],
+      [49,'Diva Ayu Lestahulu','Cash','P','01/03/2026','Fungsional','MT','MP','','','',0,0],
+      [50,'Saskya Maharani Cahyaningrum','Cash','P','01/04/2026','Fungsional','MT','MP','','','',0,0],
+      [51,'Fradila Candra Oktavia','Cash','P','01/04/2026','Fungsional','MT','MP','','','',0,0],
+      [52,'Nisfi Aulia Khoirunnisa','Cash','P','01/08/2026','Fungsional','MT','KP','','','',0,0],
+      [53,'Aulia Azka Sabilla Rossyada','Cash','P','01/08/2026','Fungsional','MT','MP','','','',0,0],
+      [54,'Dea Lativa','Cash','P','01/08/2026','Fungsional','MT','MP','','','',0,0],
+      [55,'Aghni Khusi Lailiana','Cash','P','01/08/2026','Fungsional','MT','MP','','','',0,0],
+      [56,'Asyiva Brillian Princess Sugiyanto','Cash','P','01/08/2026','Fungsional','MT','MP','','','',0,0],
+      [57,'Qolby Maulana Arvina','Cash','P','01/08/2026','Fungsional','MT','MP','','','',0,0],
+      [58,'Alisya Putri Wardana','Cash','P','01/08/2026','Fungsional','MT','MP','','','',0,0],
+      [59,'Mina','Cash','P','01/01/2026','Fungsional','MT','MP','','','',0,0]
+    ];
+
+    const INITIAL_INPUTS = {
+      1: { ngajar: 25, dampPct: 0, harian: 0, kurikulum: 23, kesiswaan: 0 },
+      2: { ngajar: 32, dampPct: 0, harian: 0, kurikulum: 23, kesiswaan: 0 },
+      3: { ngajar: 7, dampPct: 0, harian: 0, kurikulum: 0, kesiswaan: 0 },
+      4: { ngajar: 21, dampPct: 0, harian: 0, kurikulum: 0, kesiswaan: 23 },
+      5: { ngajar: 52, dampPct: 0, harian: 0, kurikulum: 23, kesiswaan: 0 },
+      6: { ngajar: 44, dampPct: 0, harian: 0, kurikulum: 0, kesiswaan: 0 },
+      7: { ngajar: 2, dampPct: 0, harian: 0, kurikulum: 0, kesiswaan: 0 },
+      8: { ngajar: 33, dampPct: 0, harian: 0, kurikulum: 23, kesiswaan: 0 },
+      9: { ngajar: 37, dampPct: 75, harian: 0, kurikulum: 23, kesiswaan: 0 },
+      10: { ngajar: 14, dampPct: 0, harian: 0, kurikulum: 0, kesiswaan: 0 },
+      11: { ngajar: 6, dampPct: 75, harian: 0, kurikulum: 20, kesiswaan: 0 },
+      12: { ngajar: 6, dampPct: 75, harian: 0, kurikulum: 35, kesiswaan: 0 },
+      13: { ngajar: 18, dampPct: 75, harian: 0, kurikulum: 15, kesiswaan: 0 },
+      14: { ngajar: 30, dampPct: 75, harian: 0, kurikulum: 15, kesiswaan: 0 },
+      15: { ngajar: 31, dampPct: 75, harian: 0, kurikulum: 23, kesiswaan: 0 },
+      16: { ngajar: 0, dampPct: 0, harian: 0, kurikulum: 0, kesiswaan: 0 },
+      17: { ngajar: 44, dampPct: 75, harian: 0, kurikulum: 15, kesiswaan: 0 },
+      18: { ngajar: 17, dampPct: 75, harian: 0, kurikulum: 15, kesiswaan: 0 },
+      19: { ngajar: 6, dampPct: 0, harian: 0, kurikulum: 0, kesiswaan: 0 },
+      20: { ngajar: 26, dampPct: 75, harian: 0, kurikulum: 15, kesiswaan: 0 },
+      21: { ngajar: 20, dampPct: 75, harian: 0, kurikulum: 20, kesiswaan: 0 },
+      22: { ngajar: 26, dampPct: 75, harian: 0, kurikulum: 15, kesiswaan: 0 },
+      23: { ngajar: 0, dampPct: 0, harian: 23, kurikulum: 23, kesiswaan: 0 },
+      24: { ngajar: 0, dampPct: 75, harian: 0, kurikulum: 15, kesiswaan: 0 },
+      25: { ngajar: 19, dampPct: 75, harian: 0, kurikulum: 15, kesiswaan: 0 },
+      26: { ngajar: 18, dampPct: 75, harian: 0, kurikulum: 15, kesiswaan: 0 },
+      27: { ngajar: 9, dampPct: 0, harian: 0, kurikulum: 0, kesiswaan: 0 },
+      28: { ngajar: 7, dampPct: 0, harian: 0, kurikulum: 0, kesiswaan: 0 },
+      29: { ngajar: 11, dampPct: 0, harian: 0, kurikulum: 0, kesiswaan: 0 },
+      30: { ngajar: 0, dampPct: 0, harian: 30, kurikulum: 0, kesiswaan: 0 },
+      31: { ngajar: 0, dampPct: 0, harian: 30, kurikulum: 0, kesiswaan: 0 },
+      32: { ngajar: 0, dampPct: 0, harian: 30, kurikulum: 0, kesiswaan: 0 },
+      33: { ngajar: 0, dampPct: 0, harian: 30, kurikulum: 0, kesiswaan: 0 },
+      34: { ngajar: 0, dampPct: 0, harian: 30, kurikulum: 0, kesiswaan: 0 },
+      35: { ngajar: 0, dampPct: 0, harian: 23, kurikulum: 0, kesiswaan: 0 },
+      36: { ngajar: 0, dampPct: 0, harian: 27, kurikulum: 0, kesiswaan: 0 },
+      37: { ngajar: 0, dampPct: 0, harian: 27, kurikulum: 0, kesiswaan: 0 },
+      38: { ngajar: 0, dampPct: 0, harian: 30, kurikulum: 0, kesiswaan: 0 },
+      39: { ngajar: 10, dampPct: 75, harian: 0, kurikulum: 0, kesiswaan: 23 },
+      40: { ngajar: 0, dampPct: 75, harian: 0, kurikulum: 0, kesiswaan: 23 },
+      41: { ngajar: 14, dampPct: 75, harian: 0, kurikulum: 0, kesiswaan: 23 },
+      42: { ngajar: 0, dampPct: 75, harian: 0, kurikulum: 0, kesiswaan: 23 },
+      43: { ngajar: 12, dampPct: 75, harian: 0, kurikulum: 0, kesiswaan: 23 },
+      44: { ngajar: 0, dampPct: 75, harian: 0, kurikulum: 0, kesiswaan: 23 },
+      45: { ngajar: 23, dampPct: 75, harian: 0, kurikulum: 0, kesiswaan: 0 },
+      46: { ngajar: 19, dampPct: 75, harian: 0, kurikulum: 0, kesiswaan: 0 },
+      47: { ngajar: 1, dampPct: 75, harian: 0, kurikulum: 0, kesiswaan: 0 },
+      48: { ngajar: 11, dampPct: 75, harian: 0, kurikulum: 0, kesiswaan: 0 },
+      49: { ngajar: 0, dampPct: 75, harian: 0, kurikulum: 0, kesiswaan: 0 },
+      50: { ngajar: 15, dampPct: 75, harian: 0, kurikulum: 0, kesiswaan: 0 },
+      51: { ngajar: 0, dampPct: 75, harian: 0, kurikulum: 0, kesiswaan: 0 },
+      52: { ngajar: 0, dampPct: 75, harian: 0, kurikulum: 0, kesiswaan: 0 },
+      53: { ngajar: 12, dampPct: 75, harian: 0, kurikulum: 0, kesiswaan: 0 },
+      54: { ngajar: 18, dampPct: 75, harian: 0, kurikulum: 0, kesiswaan: 0 },
+      55: { ngajar: 10, dampPct: 75, harian: 0, kurikulum: 0, kesiswaan: 0 },
+      56: { ngajar: 13, dampPct: 75, harian: 0, kurikulum: 0, kesiswaan: 0 },
+      57: { ngajar: 0, dampPct: 75, harian: 0, kurikulum: 0, kesiswaan: 0 },
+      58: { ngajar: 14, dampPct: 75, harian: 0, kurikulum: 0, kesiswaan: 0 },
+      59: { ngajar: 0, dampPct: 75, harian: 0, kurikulum: 0, kesiswaan: 0 }
+    };
+
+    let state = {
+      periode: 'Desember 2026',
+      admin: { username: 'admin', password: 'admin123' },
+      rumus: JSON.parse(JSON.stringify(INITIAL_RUMUS)),
+      petugas: [],
+      inputs: JSON.parse(JSON.stringify(INITIAL_INPUTS))
+    };
+
+    let currentUser = null;
+
+    function buildInitialPetugas() {
+      return RAW_PETUGAS.map(r => {
+        const first = r[1].split(' ')[0].toLowerCase().replace(/[^a-z0-9]/g, '') || ('user' + r[0]);
+        return {
+          id: r[0], nama: r[1], via: r[2], jk: r[3], masuk: r[4],
+          status: r[5], dapukan: r[6], jd: r[7], harian: r[8],
+          kurikulum: r[9], kesiswaan: r[10], istri: r[11], anak: r[12],
+          username: first, password: '123456'
+        };
+      });
+    }
+
+    function loadState() {
+      const saved = localStorage.getItem('esejahtera_ambs_v1');
+      if (saved) {
+        try { state = JSON.parse(saved); } catch (e) { state.petugas = buildInitialPetugas(); }
+      } else {
+        state.petugas = buildInitialPetugas();
+      }
+      if (CONFIG.SCRIPT_URL) {
+        document.getElementById('sync-badge').innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Terhubung Sheets';
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem('esejahtera_ambs_v1', JSON.stringify(state));
+    }
+
+    function fmt(n) {
+      return Math.round(n || 0).toLocaleString('id-ID');
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function hitungMasaBaktiBulan(tglStr) {
+      if (!tglStr) return 0;
+      const parts = tglStr.split('/');
+      if (parts.length !== 3) return 0;
+      const d = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10) - 1;
+      const y = parseInt(parts[2], 10);
+      const start = new Date(y, m, d);
+      const ref = new Date(2026, 11, 31); // Acuan Desember 2026
+      let months = (ref.getFullYear() - start.getFullYear()) * 12 + (ref.getMonth() - start.getMonth());
+      if (ref.getDate() >= start.getDate()) months += 1;
+      return Math.max(0, months);
+    }
+
+    function hitungUkhro(p) {
+      const r = state.rumus;
+      const inp = state.inputs[p.id] || { ngajar: 0, dampPct: 0, harian: 0, kurikulum: 0, kesiswaan: 0 };
+      const umr = Number(r.umr) || 0;
+
+      const statusNom = umr * ((r.status[p.status] || 0) / 100);
+      const dapukanNom = umr * ((r.dapukan[p.dapukan] || 0) / 100);
+      const ngajarRate = umr * ((r.ngajar[p.dapukan] || 0) / 100);
+      const ngajarNom = (Number(inp.ngajar) || 0) * ngajarRate;
+
+      const jdTarget = r.jdTarget[p.jd] || 0;
+      const dampJml = Math.round(jdTarget * ((Number(inp.dampPct) || 0) / 100));
+      const dampRate = umr * ((r.pendampingan[p.dapukan] || 0) / 100);
+      const dampNom = dampJml * dampRate;
+
+      const harianRate = r.harian[p.harian] || 0;
+      const harianNom = (Number(inp.harian) || 0) * harianRate;
+
+      const kurRate = umr * ((r.kurikulum[p.kurikulum] || 0) / 100);
+      const kurNom = (Number(inp.kurikulum) || 0) * kurRate;
+
+      const kesRate = umr * ((r.kesiswaan[p.kesiswaan] || 0) / 100);
+      const kesNom = (Number(inp.kesiswaan) || 0) * kesRate;
+
+      const istriNom = (p.status === 'Struktural') ? (Number(p.istri) || 0) * umr * (r.tunjIstri / 100) : 0;
+      const anakNom = (p.status === 'Struktural') ? (Number(p.anak) || 0) * umr * (r.tunjAnak / 100) : 0;
+
+      const lamaBulan = hitungMasaBaktiBulan(p.masuk);
+      const lebih36 = lamaBulan > 36 ? (lamaBulan - 36) : 0;
+      const masaNom = (p.status === 'Struktural') ? lebih36 * umr * (r.tunjMasa / 100) : 0;
+
+      const total = Math.round(statusNom + dapukanNom + ngajarNom + dampNom + harianNom + kurNom + kesNom + istriNom + anakNom + masaNom);
+
+      return {
+        statusNom: Math.round(statusNom),
+        dapukanNom: Math.round(dapukanNom),
+        ngajarJml: Number(inp.ngajar) || 0,
+        ngajarNom: Math.round(ngajarNom),
+        dampPct: Number(inp.dampPct) || 0,
+        dampJml,
+        dampNom: Math.round(dampNom),
+        harianJml: Number(inp.harian) || 0,
+        harianNom: Math.round(harianNom),
+        kurJml: Number(inp.kurikulum) || 0,
+        kurNom: Math.round(kurNom),
+        kesJml: Number(inp.kesiswaan) || 0,
+        kesNom: Math.round(kesNom),
+        istriNom: Math.round(istriNom),
+        anakNom: Math.round(anakNom),
+        lamaBulan,
+        masaNom: Math.round(masaNom),
+        total
+      };
+    }
+
+    // ==================== LOGIN & NAVIGASI ====================
+    document.getElementById('login-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const u = document.getElementById('login-username').value.trim();
+      const p = document.getElementById('login-password').value.trim();
+      const err = document.getElementById('login-error');
+
+      if (u === state.admin.username && p === state.admin.password) {
+        currentUser = { role: 'Administrator', nama: 'Administrator', username: u };
+      } else {
+        const found = state.petugas.find(x => x.username === u && x.password === p);
+        if (found) {
+          currentUser = { role: 'Petugas', nama: found.nama, id: found.id, username: found.username };
+        } else {
+          err.textContent = 'Username atau password salah!';
+          err.classList.remove('hidden');
+          return;
+        }
+      }
+      err.classList.add('hidden');
+      initApp();
+    });
+
+    function initApp() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-screen').classList.remove('hidden');
+      document.getElementById('user-display-name').textContent = currentUser.nama;
+      document.getElementById('user-display-role').textContent = currentUser.role;
+      document.getElementById('global-periode').value = state.periode;
+
+      const isAdmin = currentUser.role === 'Administrator';
+      document.querySelectorAll('.admin-only').forEach(el => {
+        el.classList.toggle('hidden', !isAdmin);
+      });
+
+      document.getElementById('profil-username').value = currentUser.username;
+      document.getElementById('profil-password').value = isAdmin
+        ? state.admin.password
+        : (state.petugas.find(x => x.id === currentUser.id)?.password || '');
+
+      renderAll();
+      showPage('dashboard');
+    }
+
+    function logout() {
+      currentUser = null;
+      document.getElementById('app-screen').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('login-password').value = '';
+    }
+
+    function showPage(name) {
+      ['dashboard', 'petugas', 'kesejahteraan', 'laporan', 'profil'].forEach(p => {
+        document.getElementById('page-' + p).classList.toggle('hidden', p !== name);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.nav === name;
+        btn.classList.toggle('tab-active', active);
+        btn.classList.toggle('text-emerald-100', !active);
+      });
+      if (name === 'laporan') renderSlipUkhro();
+    }
+
+    function updatePeriode(val) {
+      state.periode = val.trim() || 'Desember 2026';
+      saveState();
+      document.getElementById('dash-periode').textContent = state.periode;
+      document.getElementById('slip-periode').textContent = state.periode;
+    }
+
+    function renderAll() {
+      renderDashboard();
+      renderPetugasTable();
+      renderRumus();
+      renderInputTable();
+      populateSlipSelect();
+      renderSlipUkhro();
+    }
+
+    // ==================== DASHBOARD ====================
+    function renderDashboard() {
+      document.getElementById('dash-periode').textContent = state.periode;
+      document.getElementById('stat-total-petugas').textContent = state.petugas.length;
+      document.getElementById('stat-umr').textContent = 'Rp ' + fmt(state.rumus.umr);
+
+      let str = 0, fun = 0, har = 0, tf = 0, cash = 0, totalUkhro = 0;
+      state.petugas.forEach(p => {
+        if (p.status === 'Struktural') str++;
+        else if (p.status === 'Fungsional') fun++;
+        else har++;
+        if (p.via === 'TF') tf++; else cash++;
+        totalUkhro += hitungUkhro(p).total;
+      });
+      document.getElementById('stat-breakdown-status').textContent = `${str} Struktural • ${fun} Fungsional • ${har} Harian`;
+      document.getElementById('stat-total-anggaran').textContent = 'Rp ' + fmt(totalUkhro);
+      document.getElementById('stat-via').textContent = `${tf} TF / ${cash} Cash`;
+    }
+
+    // ==================== KELOLA PETUGAS ====================
+    function renderPetugasTable() {
+      const q = (document.getElementById('search-petugas').value || '').toLowerCase();
+      const tbody = document.getElementById('petugas-tbody');
+      const list = state.petugas.filter(p =>
+        p.nama.toLowerCase().includes(q) || (p.dapukan || '').toLowerCase().includes(q)
+      );
+      tbody.innerHTML = list.map((p, i) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2 font-semibold text-slate-500">${i + 1}</td>
+          <td class="px-3 py-2 font-semibold text-slate-800 whitespace-nowrap">${p.nama}</td>
+          <td class="px-3 py-2"><span class="px-1.5 py-0.5 rounded font-bold ${p.via === 'TF' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${p.via}</span></td>
+          <td class="px-3 py-2">${p.jk}</td>
+          <td class="px-3 py-2 whitespace-nowrap">${p.masuk}</td>
+          <td class="px-3 py-2">${p.status}</td>
+          <td class="px-3 py-2">${p.dapukan}</td>
+          <td class="px-3 py-2">${p.jd}</td>
+          <td class="px-3 py-2">${p.harian || '-'}</td>
+          <td class="px-3 py-2">${p.kurikulum || '-'}</td>
+          <td class="px-3 py-2">${p.kesiswaan || '-'}</td>
+          <td class="px-3 py-2 text-center">${p.istri}/${p.anak}</td>
+          <td class="px-3 py-2 text-slate-500">${p.username}</td>
+          <td class="px-3 py-2 text-right whitespace-nowrap space-x-1">
+            <button type="button" onclick="openPetugasModal(${p.id})" class="text-sky-600 hover:underline font-semibold">Edit</button>
+            <button type="button" onclick="deletePetugas(${p.id})" class="text-red-600 hover:underline font-semibold">Hapus</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function fillSelect(id, keys, allowEmpty = false) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML = (allowEmpty ? '<option value="">- Tidak ada -</option>' : '') +
+        keys.map(k => `<option value="${k}">${k}</option>`).join('');
+    }
+
+    function openPetugasModal(id = null) {
+      fillSelect('pm-status', Object.keys(state.rumus.status));
+      fillSelect('pm-dapukan', Object.keys(state.rumus.dapukan));
+      fillSelect('pm-jd', Object.keys(state.rumus.jdTarget));
+      fillSelect('pm-harian', Object.keys(state.rumus.harian), true);
+      fillSelect('pm-kurikulum', Object.keys(state.rumus.kurikulum), true);
+      fillSelect('pm-kesiswaan', Object.keys(state.rumus.kesiswaan), true);
+
+      const modal = document.getElementById('petugas-modal');
+      if (id) {
+        const p = state.petugas.find(x => x.id === id);
+        document.getElementById('petugas-modal-title').textContent = 'Edit Petugas';
+        document.getElementById('pm-id').value = p.id;
+        document.getElementById('pm-nama').value = p.nama;
+        document.getElementById('pm-via').value = p.via;
+        document.getElementById('pm-jk').value = p.jk;
+        document.getElementById('pm-masuk').value = p.masuk;
+        document.getElementById('pm-status').value = p.status;
+        document.getElementById('pm-dapukan').value = p.dapukan;
+        document.getElementById('pm-jd').value = p.jd;
+        document.getElementById('pm-harian').value = p.harian || '';
+        document.getElementById('pm-kurikulum').value = p.kurikulum || '';
+        document.getElementById('pm-kesiswaan').value = p.kesiswaan || '';
+        document.getElementById('pm-istri').value = p.istri;
+        document.getElementById('pm-anak').value = p.anak;
+        document.getElementById('pm-username').value = p.username;
+        document.getElementById('pm-password').value = p.password;
+      } else {
+        document.getElementById('petugas-modal-title').textContent = 'Tambah Petugas';
+        document.getElementById('petugas-form').reset();
+        document.getElementById('pm-id').value = '';
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closePetugasModal() {
+      document.getElementById('petugas-modal').classList.add('hidden');
+    }
+
+    document.getElementById('petugas-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const idVal = document.getElementById('pm-id').value;
+      const obj = {
+        id: idVal ? Number(idVal) : (Math.max(0, ...state.petugas.map(x => x.id)) + 1),
+        nama: document.getElementById('pm-nama').value.trim(),
+        via: document.getElementById('pm-via').value,
+        jk: document.getElementById('pm-jk').value,
+        masuk: document.getElementById('pm-masuk').value.trim(),
+        status: document.getElementById('pm-status').value,
+        dapukan: document.getElementById('pm-dapukan').value,
+        jd: document.getElementById('pm-jd').value,
+        harian: document.getElementById('pm-harian').value,
+        kurikulum: document.getElementById('pm-kurikulum').value,
+        kesiswaan: document.getElementById('pm-kesiswaan').value,
+        istri: Number(document.getElementById('pm-istri').value) || 0,
+        anak: Number(document.getElementById('pm-anak').value) || 0,
+        username: document.getElementById('pm-username').value.trim(),
+        password: document.getElementById('pm-password').value.trim()
+      };
+      if (idVal) {
+        const idx = state.petugas.findIndex(x => x.id === Number(idVal));
+        state.petugas[idx] = obj;
+      } else {
+        state.petugas.push(obj);
+        state.inputs[obj.id] = { ngajar: 0, dampPct: 0, harian: 0, kurikulum: 0, kesiswaan: 0 };
+      }
+      saveState();
+      closePetugasModal();
+      renderAll();
+      toast('Data petugas berhasil disimpan!');
+    });
+
+    function deletePetugas(id) {
+      if (!confirm('Hapus petugas ini dari daftar?')) return;
+      state.petugas = state.petugas.filter(x => x.id !== id);
+      delete state.inputs[id];
+      saveState();
+      renderAll();
+      toast('Petugas telah dihapus.');
+    }
+
+    // ==================== KELOLA KESEJAHTERAAN (CRUD RUMUS) ====================
+    function switchKesejahteraanTab(tab) {
+      const isRumus = tab === 'rumus';
+      document.getElementById('subtab-rumus').classList.toggle('hidden', !isRumus);
+      document.getElementById('subtab-input').classList.toggle('hidden', isRumus);
+      document.getElementById('subtab-btn-rumus').className = isRumus
+        ? 'px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-700 text-white'
+        : 'px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700';
+      document.getElementById('subtab-btn-input').className = !isRumus
+        ? 'px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-700 text-white'
+        : 'px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 text-slate-700';
+    }
+
+    function renderRumus() {
+      const r = state.rumus;
+      const umr = Number(r.umr) || 0;
+      document.getElementById('input-umr').value = umr;
+      document.getElementById('input-tunj-istri').value = r.tunjIstri;
+      document.getElementById('input-tunj-anak').value = r.tunjAnak;
+      document.getElementById('input-tunj-masa').value = r.tunjMasa;
+      document.getElementById('prev-tunj-istri').textContent = fmt(umr * r.tunjIstri / 100);
+      document.getElementById('prev-tunj-anak').textContent = fmt(umr * r.tunjAnak / 100);
+      document.getElementById('prev-tunj-masa').textContent = fmt(umr * r.tunjMasa / 100);
+
+      const renderPercentList = (elId, obj, cat, step = '0.01') => {
+        const safeCat = cat;
+        document.getElementById(elId).innerHTML = Object.keys(obj).map(k => {
+          const escK = k.replace(/'/g, "\\'");
+          return `
+            <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
+              <span class="truncate font-medium" title="${k}">${k}</span>
+              <div class="flex items-center gap-1 shrink-0">
+                <input type="number" step="${step}" value="${obj[k]}"
+                  onchange="updateRumusKey('${safeCat}','${escK}', this.value)"
+                  class="w-16 px-1.5 py-0.5 border rounded text-right bg-white" />
+                <span class="w-16 text-right text-emerald-700 font-semibold">${fmt(umr * obj[k] / 100)}</span>
+                <button type="button" title="Edit" onclick="openRumusModal('${safeCat}','${escK}')" class="text-sky-600 hover:bg-sky-50 px-1 rounded">✏️</button>
+                <button type="button" title="Hapus" onclick="deleteRumusKey('${safeCat}','${escK}')" class="text-red-500 hover:bg-red-50 px-1 rounded">🗑️</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      };
+
+      renderPercentList('rumus-status-list', r.status, 'status', '0.5');
+      renderPercentList('rumus-dapukan-list', r.dapukan, 'dapukan', '0.5');
+      renderPercentList('rumus-ngajar-list', r.ngajar, 'ngajar', '0.05');
+      renderPercentList('rumus-pendampingan-list', r.pendampingan, 'pendampingan', '0.005');
+      renderPercentList('rumus-kurikulum-list', r.kurikulum, 'kurikulum', '0.05');
+      renderPercentList('rumus-kesiswaan-list', r.kesiswaan, 'kesiswaan', '0.05');
+
+      document.getElementById('rumus-jd-list').innerHTML = Object.keys(r.jdTarget).map(k => {
+        const escK = k.replace(/'/g, "\\'");
+        return `
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-2 space-y-1">
+            <div class="flex items-center justify-between">
+              <div class="font-bold text-slate-700">${k}</div>
+              <div class="flex gap-0.5">
+                <button type="button" title="Edit" onclick="openRumusModal('jdTarget','${escK}')" class="text-sky-600 px-0.5">✏️</button>
+                <button type="button" title="Hapus" onclick="deleteRumusKey('jdTarget','${escK}')" class="text-red-500 px-0.5">🗑️</button>
+              </div>
+            </div>
+            <input type="number" value="${r.jdTarget[k]}" onchange="updateRumusKey('jdTarget','${escK}', this.value)"
+              class="w-full px-2 py-1 border rounded text-center bg-white" />
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('rumus-harian-list').innerHTML = Object.keys(r.harian).map(k => {
+        const escK = k.replace(/'/g, "\\'");
+        return `
+          <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
+            <span class="truncate font-medium">${k}</span>
+            <div class="flex items-center gap-1 shrink-0">
+              <input type="number" value="${r.harian[k]}" onchange="updateRumusKey('harian','${escK}', this.value)"
+                class="w-24 px-1.5 py-0.5 border rounded text-right bg-white font-semibold text-emerald-700" />
+              <button type="button" title="Edit" onclick="openRumusModal('harian','${escK}')" class="text-sky-600 hover:bg-sky-50 px-1 rounded">✏️</button>
+              <button type="button" title="Hapus" onclick="deleteRumusKey('harian','${escK}')" class="text-red-500 hover:bg-red-50 px-1 rounded">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateRumusKey(cat, key, val) {
+      state.rumus[cat][key] = Number(val) || 0;
+      saveState();
+      renderAll();
+      toast('Rumus diperbarui!');
+    }
+
+    const RUMUS_CAT_LABELS = {
+      status: { title: 'Ukhro Status', valLabel: 'Persentase (% dari UMR)' },
+      dapukan: { title: 'Ukhro Dapukan', valLabel: 'Persentase (% dari UMR)' },
+      ngajar: { title: 'Ukhro Ngajar', valLabel: 'Persentase (% dari UMR / pertemuan)' },
+      pendampingan: { title: 'Ukhro Pendampingan', valLabel: 'Persentase (% dari UMR / santri)' },
+      jdTarget: { title: 'Target Santri JD (100%)', valLabel: 'Jumlah Santri' },
+      harian: { title: 'Ukhro Harian', valLabel: 'Nominal (Rp / hari)' },
+      kurikulum: { title: 'Tim Kurikulum', valLabel: 'Persentase (% dari UMR / x)' },
+      kesiswaan: { title: 'Tim Kesiswaan', valLabel: 'Persentase (% dari UMR / x)' }
+    };
+
+    function openRumusModal(cat, oldKey = '') {
+      const meta = RUMUS_CAT_LABELS[cat];
+      document.getElementById('rm-cat').value = cat;
+      document.getElementById('rm-old-key').value = oldKey;
+      document.getElementById('rumus-modal-title').textContent = (oldKey ? 'Edit ' : 'Tambah ') + meta.title;
+      document.getElementById('rm-val-label').textContent = meta.valLabel;
+      document.getElementById('rm-key').value = oldKey;
+      document.getElementById('rm-val').value = oldKey ? state.rumus[cat][oldKey] : '';
+      document.getElementById('rumus-modal').classList.remove('hidden');
+    }
+
+    function closeRumusModal() {
+      document.getElementById('rumus-modal').classList.add('hidden');
+    }
+
+    document.getElementById('rumus-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const cat = document.getElementById('rm-cat').value;
+      const oldKey = document.getElementById('rm-old-key').value;
+      const newKey = document.getElementById('rm-key').value.trim();
+      const val = Number(document.getElementById('rm-val').value) || 0;
+      if (!newKey) return;
+
+      if (oldKey && oldKey !== newKey) {
+        delete state.rumus[cat][oldKey];
+      }
+      state.rumus[cat][newKey] = val;
+      saveState();
+      closeRumusModal();
+      renderAll();
+      toast(`Item "${newKey}" berhasil disimpan!`);
+    });
+
+    function deleteRumusKey(cat, key) {
+      if (!confirm(`Hapus "${key}" dari ${RUMUS_CAT_LABELS[cat].title}?`)) return;
+      delete state.rumus[cat][key];
+      saveState();
+      renderAll();
+      toast(`Item "${key}" telah dihapus.`);
+    }
+
+    function saveUMR() {
+      state.rumus.umr = Number(document.getElementById('input-umr').value) || 0;
+      saveState();
+      renderAll();
+      toast('UMR berhasil disimpan!');
+    }
+
+    function saveKeluargaRumus() {
+      state.rumus.tunjIstri = Number(document.getElementById('input-tunj-istri').value) || 0;
+      state.rumus.tunjAnak = Number(document.getElementById('input-tunj-anak').value) || 0;
+      state.rumus.tunjMasa = Number(document.getElementById('input-tunj-masa').value) || 0;
+      saveState();
+      renderAll();
+      toast('Tunjangan keluarga & masa bakti diperbarui!');
+    }
+
+    // ==================== INPUT AMAL SHOLIH ====================
+    function renderInputTable() {
+      const q = (document.getElementById('search-input-as').value || '').toLowerCase();
+      const tbody = document.getElementById('input-as-tbody');
+      const list = state.petugas.filter(p => p.nama.toLowerCase().includes(q));
+      tbody.innerHTML = list.map((p, i) => {
+        const inp = state.inputs[p.id] || { ngajar: 0, dampPct: 0, harian: 0, kurikulum: 0, kesiswaan: 0 };
+        const h = hitungUkhro(p);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-2 py-2 text-slate-500">${i + 1}</td>
+            <td class="px-2 py-2 font-semibold text-slate-800 whitespace-nowrap">${p.nama}</td>
+            <td class="px-2 py-2 text-slate-600">${p.dapukan}</td>
+            <td class="px-2 py-2 text-center"><input type="number" min="0" value="${inp.ngajar}" onchange="updateInput(${p.id},'ngajar',this.value)" class="w-14 px-1.5 py-1 border rounded text-center" /></td>
+            <td class="px-2 py-2 text-center"><input type="number" min="0" max="100" value="${inp.dampPct}" onchange="updateInput(${p.id},'dampPct',this.value)" class="w-14 px-1.5 py-1 border rounded text-center" /></td>
+            <td class="px-2 py-2 text-center"><input type="number" min="0" value="${inp.harian}" onchange="updateInput(${p.id},'harian',this.value)" class="w-14 px-1.5 py-1 border rounded text-center" /></td>
+            <td class="px-2 py-2 text-center"><input type="number" min="0" value="${inp.kurikulum}" onchange="updateInput(${p.id},'kurikulum',this.value)" class="w-14 px-1.5 py-1 border rounded text-center" /></td>
+            <td class="px-2 py-2 text-center"><input type="number" min="0" value="${inp.kesiswaan}" onchange="updateInput(${p.id},'kesiswaan',this.value)" class="w-14 px-1.5 py-1 border rounded text-center" /></td>
+            <td class="px-2 py-2 text-right font-bold text-emerald-700 whitespace-nowrap">Rp ${fmt(h.total)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function updateInput(id, field, val) {
+      if (!state.inputs[id]) state.inputs[id] = { ngajar: 0, dampPct: 0, harian: 0, kurikulum: 0, kesiswaan: 0 };
+      state.inputs[id][field] = Number(val) || 0;
+      saveState();
+      renderDashboard();
+      renderInputTable();
+      renderSlipUkhro();
+    }
+
+    // ==================== SLIP UKHRO ====================
+    function populateSlipSelect() {
+      const sel = document.getElementById('slip-petugas-select');
+      if (!currentUser) return;
+      const list = currentUser.role === 'Administrator'
+        ? state.petugas
+        : state.petugas.filter(x => x.id === currentUser.id);
+      const prev = sel.value;
+      sel.innerHTML = list.map(p => `<option value="${p.id}">${p.id}. ${p.nama}</option>`).join('');
+      if (prev && list.some(x => String(x.id) === prev)) {
+        sel.value = prev;
+      } else if (currentUser.role === 'Administrator' && list.some(x => x.id === 9)) {
+        sel.value = '9'; // Default contoh PDF: Miftakur Royan
+      }
+    }
+
+    function renderSlipUkhro() {
+      const sel = document.getElementById('slip-petugas-select');
+      const id = Number(sel.value) || (state.petugas[0] && state.petugas[0].id);
+      const p = state.petugas.find(x => x.id === id);
+      if (!p) return;
+      const h = hitungUkhro(p);
+
+      document.getElementById('slip-periode').textContent = state.periode;
+      document.getElementById('slip-nama').textContent = `${p.nama} (${p.jk})`;
+      document.getElementById('slip-meta').textContent = `Masuk: ${p.masuk} • ${p.status}`;
+      document.getElementById('slip-via-badge').textContent = p.via;
+
+      document.getElementById('slip-dapukan-label').textContent = `Dapukan (${p.dapukan})`;
+      document.getElementById('slip-dapukan-nom').textContent = fmt(h.dapukanNom);
+      document.getElementById('slip-status-label').textContent = `Status (${p.status})`;
+      document.getElementById('slip-status-nom').textContent = fmt(h.statusNom);
+
+      document.getElementById('slip-ngajar-label').textContent = `${h.ngajarJml} x mengajar`;
+      document.getElementById('slip-ngajar-nom').textContent = fmt(h.ngajarNom);
+      document.getElementById('slip-kurikulum-label').textContent = `${h.kurJml} (${p.kurikulum || 'Tim Kurikulum'})`;
+      document.getElementById('slip-kurikulum-nom').textContent = fmt(h.kurNom);
+      document.getElementById('slip-damping-label').textContent = `${h.dampPct}% (${h.dampJml} x mendampingi)`;
+      document.getElementById('slip-damping-nom').textContent = fmt(h.dampNom);
+      document.getElementById('slip-kesiswaan-label').textContent = `${h.kesJml} (${p.kesiswaan || 'Tim Kesiswaan'})`;
+      document.getElementById('slip-kesiswaan-nom').textContent = fmt(h.kesNom);
+
+      document.getElementById('slip-masa-label').textContent = `1. Masa Bakti (${h.lamaBulan} bulan)`;
+      document.getElementById('slip-masa-nom').textContent = fmt(h.masaNom);
+      document.getElementById('slip-keluarga-label').textContent = `2. Keluarga (${p.istri} istri, ${p.anak} anak)`;
+      document.getElementById('slip-keluarga-nom').textContent = fmt(h.istriNom + h.anakNom);
+      document.getElementById('slip-harian-label').textContent = `3. Harian (${h.harianJml}${p.harian ? ' - ' + p.harian : ''})`;
+      document.getElementById('slip-harian-nom').textContent = fmt(h.harianNom);
+
+      document.getElementById('slip-total').textContent = 'Rp ' + fmt(h.total);
+      document.getElementById('slip-terima-label').textContent = `Sistem Penerimaan (${p.via})`;
+      document.getElementById('slip-terima-nom').textContent = 'Rp ' + fmt(h.total);
+    }
+
+    function printSlip() {
+      renderSlipUkhro();
+      const nama = document.getElementById('slip-nama').textContent || 'Petugas';
+      const periode = document.getElementById('slip-periode').textContent || '';
+      const oldTitle = document.title;
+      document.title = `Slip Ukhro - ${nama} - ${periode}`;
+      window.print();
+      setTimeout(() => { document.title = oldTitle; }, 500);
+    }
+
+    // ==================== PROFIL ====================
+    document.getElementById('profil-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const u = document.getElementById('profil-username').value.trim();
+      const pw = document.getElementById('profil-password').value.trim();
+      if (currentUser.role === 'Administrator') {
+        state.admin.username = u;
+        state.admin.password = pw;
+      } else {
+        const p = state.petugas.find(x => x.id === currentUser.id);
+        if (p) { p.username = u; p.password = pw; }
+      }
+      currentUser.username = u;
+      saveState();
+      renderPetugasTable();
+      toast('Username & password berhasil diperbarui!');
+    });
+
+    // ==================== SINKRON SPREADSHEET ====================
+    async function syncToSpreadsheet() {
+      saveState();
+      if (!CONFIG.SCRIPT_URL) {
+        toast('Tersimpan di browser! Isi CONFIG.SCRIPT_URL untuk sinkron ke Spreadsheet.');
+        return;
+      }
+      try {
+        await fetch(CONFIG.SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'syncAll', ...state })
+        });
+        toast('Berhasil dikirim ke Google Spreadsheet!');
+      } catch (err) {
+        toast('Gagal sinkron: ' + err.message);
+      }
+    }
+
+    // Init
+    loadState();
+  </script>
+</body>
+</html>
