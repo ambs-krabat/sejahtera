@@ -775,6 +775,7 @@
       periode: 'Desember 2026',
       periodes: ['Desember 2026'],
       periodeInputs: { 'Desember 2026': JSON.parse(JSON.stringify(INITIAL_INPUTS)) },
+      periodeRumus: { 'Desember 2026': JSON.parse(JSON.stringify(INITIAL_RUMUS)) },
       admin: { username: 'admin', password: 'admin123' },
       rumus: JSON.parse(JSON.stringify(INITIAL_RUMUS)),
       petugas: [],
@@ -812,7 +813,18 @@
       if (!state.periodeInputs[state.periode]) {
         state.periodeInputs[state.periode] = {};
       }
+      if (!state.periodeRumus) {
+        state.periodeRumus = {};
+        // Pastikan setiap periode lama memiliki snapshot rumus masing-masing
+        state.periodes.forEach(pr => {
+          state.periodeRumus[pr] = JSON.parse(JSON.stringify(state.rumus || INITIAL_RUMUS));
+        });
+      }
+      if (!state.periodeRumus[state.periode]) {
+        state.periodeRumus[state.periode] = JSON.parse(JSON.stringify(state.rumus || INITIAL_RUMUS));
+      }
       state.inputs = state.periodeInputs[state.periode];
+      state.rumus = state.periodeRumus[state.periode];
       if (CONFIG.SCRIPT_URL) {
         document.getElementById('sync-badge').innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Terhubung Sheets';
       }
@@ -820,7 +832,9 @@
 
     function saveState() {
       if (!state.periodeInputs) state.periodeInputs = {};
+      if (!state.periodeRumus) state.periodeRumus = {};
       state.periodeInputs[state.periode] = state.inputs;
+      state.periodeRumus[state.periode] = state.rumus;
       localStorage.setItem('esejahtera_ambs_v1', JSON.stringify(state));
     }
 
@@ -979,9 +993,36 @@
       if (!val || !state.periodes.includes(val)) return;
       state.periode = val;
       if (!state.periodeInputs[val]) state.periodeInputs[val] = {};
+      if (!state.periodeRumus) state.periodeRumus = {};
+      if (!state.periodeRumus[val]) {
+        state.periodeRumus[val] = JSON.parse(JSON.stringify(state.rumus || INITIAL_RUMUS));
+      }
       state.inputs = state.periodeInputs[val];
+      state.rumus = state.periodeRumus[val];
       saveState();
       renderAll();
+    }
+
+    function tambahPeriodeBaru() {
+      const nama = prompt('Masukkan nama periode bulan baru (contoh: Januari 2027):');
+      if (!nama) return;
+      const clean = nama.trim();
+      if (!clean) return;
+      if (state.periodes.includes(clean)) {
+        changePeriode(clean);
+        toast('Periode sudah ada, beralih ke ' + clean);
+        return;
+      }
+      state.periodes.push(clean);
+      state.periodeInputs[clean] = {};
+      // Salin rumus aktif saat ini sebagai snapshot awal periode baru (rumus periode lama tidak ikut berubah)
+      state.periodeRumus[clean] = JSON.parse(JSON.stringify(state.rumus || INITIAL_RUMUS));
+      state.periode = clean;
+      state.inputs = state.periodeInputs[clean];
+      state.rumus = state.periodeRumus[clean];
+      saveState();
+      renderAll();
+      toast('Periode "' + clean + '" ditambahkan dengan salinan rumus saat ini!');
     }
 
     function tambahPeriodeBaru() {
