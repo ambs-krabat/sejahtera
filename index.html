@@ -1025,25 +1025,6 @@
       toast('Periode "' + clean + '" ditambahkan dengan salinan rumus saat ini!');
     }
 
-    function tambahPeriodeBaru() {
-      const nama = prompt('Masukkan nama periode bulan baru (contoh: Januari 2027):');
-      if (!nama) return;
-      const clean = nama.trim();
-      if (!clean) return;
-      if (state.periodes.includes(clean)) {
-        changePeriode(clean);
-        toast('Periode sudah ada, beralih ke ' + clean);
-        return;
-      }
-      state.periodes.push(clean);
-      state.periodeInputs[clean] = {};
-      state.periode = clean;
-      state.inputs = state.periodeInputs[clean];
-      saveState();
-      renderAll();
-      toast('Periode "' + clean + '" berhasil ditambahkan!');
-    }
-
     function renderAll() {
       populatePeriodeSelects();
       renderDashboard();
