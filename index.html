@@ -776,6 +776,7 @@
       periodes: ['Desember 2026'],
       periodeInputs: { 'Desember 2026': JSON.parse(JSON.stringify(INITIAL_INPUTS)) },
       periodeRumus: { 'Desember 2026': JSON.parse(JSON.stringify(INITIAL_RUMUS)) },
+      periodePetugas: {},
       admin: { username: 'admin', password: 'admin123' },
       rumus: JSON.parse(JSON.stringify(INITIAL_RUMUS)),
       petugas: [],
@@ -823,8 +824,19 @@
       if (!state.periodeRumus[state.periode]) {
         state.periodeRumus[state.periode] = JSON.parse(JSON.stringify(state.rumus || INITIAL_RUMUS));
       }
+      if (!state.periodePetugas) {
+        state.periodePetugas = {};
+        // Pastikan setiap periode lama memiliki snapshot data petugas masing-masing
+        state.periodes.forEach(pr => {
+          state.periodePetugas[pr] = JSON.parse(JSON.stringify(state.petugas || []));
+        });
+      }
+      if (!state.periodePetugas[state.periode]) {
+        state.periodePetugas[state.periode] = JSON.parse(JSON.stringify(state.petugas || []));
+      }
       state.inputs = state.periodeInputs[state.periode];
       state.rumus = state.periodeRumus[state.periode];
+      state.petugas = state.periodePetugas[state.periode];
       if (CONFIG.SCRIPT_URL) {
         document.getElementById('sync-badge').innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Terhubung Sheets';
       }
@@ -833,8 +845,10 @@
     function saveState() {
       if (!state.periodeInputs) state.periodeInputs = {};
       if (!state.periodeRumus) state.periodeRumus = {};
+      if (!state.periodePetugas) state.periodePetugas = {};
       state.periodeInputs[state.periode] = state.inputs;
       state.periodeRumus[state.periode] = state.rumus;
+      state.periodePetugas[state.periode] = state.petugas;
       localStorage.setItem('esejahtera_ambs_v1', JSON.stringify(state));
     }
 
@@ -997,10 +1011,40 @@
       if (!state.periodeRumus[val]) {
         state.periodeRumus[val] = JSON.parse(JSON.stringify(state.rumus || INITIAL_RUMUS));
       }
+      if (!state.periodePetugas) state.periodePetugas = {};
+      if (!state.periodePetugas[val]) {
+        state.periodePetugas[val] = JSON.parse(JSON.stringify(state.petugas || []));
+      }
       state.inputs = state.periodeInputs[val];
       state.rumus = state.periodeRumus[val];
+      state.petugas = state.periodePetugas[val];
       saveState();
       renderAll();
+    }
+
+    function tambahPeriodeBaru() {
+      const nama = prompt('Masukkan nama periode bulan baru (contoh: Januari 2027):');
+      if (!nama) return;
+      const clean = nama.trim();
+      if (!clean) return;
+      if (state.periodes.includes(clean)) {
+        changePeriode(clean);
+        toast('Periode sudah ada, beralih ke ' + clean);
+        return;
+      }
+      state.periodes.push(clean);
+      state.periodeInputs[clean] = {};
+      // Salin rumus & data petugas aktif saat ini sebagai snapshot awal periode baru
+      // (data petugas, rumus, dan perhitungan periode lama tidak ikut berubah)
+      state.periodeRumus[clean] = JSON.parse(JSON.stringify(state.rumus || INITIAL_RUMUS));
+      state.periodePetugas[clean] = JSON.parse(JSON.stringify(state.petugas || []));
+      state.periode = clean;
+      state.inputs = state.periodeInputs[clean];
+      state.rumus = state.periodeRumus[clean];
+      state.petugas = state.periodePetugas[clean];
+      saveState();
+      renderAll();
+      toast('Periode "' + clean + '" ditambahkan dengan salinan data petugas & rumus saat ini!');
     }
 
     function tambahPeriodeBaru() {
@@ -1038,9 +1082,25 @@
     // ==================== DASHBOARD ====================
     function renderDashboard() {
       document.getElementById('dash-periode').textContent = state.periode;
-      document.getElementById('stat-total-petugas').textContent = state.petugas.length;
       document.getElementById('stat-umr').textContent = 'Rp ' + fmt(state.rumus.umr);
 
+      const isAdmin = currentUser && currentUser.role === 'Administrator';
+
+      if (!isAdmin && currentUser) {
+        // Petugas hanya melihat datanya sendiri
+        const me = state.petugas.find(x => x.id === currentUser.id);
+        if (me) {
+          const h = hitungUkhro(me);
+          document.getElementById('stat-total-petugas').textContent = '1';
+          document.getElementById('stat-breakdown-status').textContent = `${me.status} • ${me.dapukan}`;
+          document.getElementById('stat-total-anggaran').textContent = 'Rp ' + fmt(h.total);
+          document.getElementById('stat-via').textContent = me.via;
+        }
+        return;
+      }
+
+      // Administrator melihat data seluruh petugas
+      document.getElementById('stat-total-petugas').textContent = state.petugas.length;
       let str = 0, fun = 0, har = 0, tf = 0, cash = 0, totalUkhro = 0;
       state.petugas.forEach(p => {
         if (p.status === 'Struktural') str++;
